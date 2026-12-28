@@ -1,0 +1,65 @@
+.setting,
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 480;
+}
+.setting span,
+.setting small {
+  overflow-wrap: anywhere;
+}
+.setting .online {
+  white-space: nowrap;
+  flex: none;
+}
+.setting small {
+  margin-top: 5px;
+  font-weight: 400;
+}
+.setting select {
+  max-width: 51%;
+}
+button.setting:hover,
+a.setting:hover {
+  color: #ffad9d;
+}
+.toggle {
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 18px;
+  background: #36383f;
+  transition: 0.2s;
+  flex: none;
+}
+.toggle:checked {
+  background: #eb5744;
+}
+.toggle:after {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  background: white;
+  border-radius: 100%;
+  transition: 0.2s;
+}
+.toggle:checked:after {
+  transform: translateX(18px);
+}
+
+.error {
+  color: #ffad9f;
+}

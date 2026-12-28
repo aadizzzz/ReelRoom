@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+vendor/
+*.exe
+*.dll
+.env*
+*.log
+.DS_Store
+
+.reelroom/
