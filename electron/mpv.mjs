@@ -87,6 +87,7 @@ export class NativeMpvController {
     const args = [
       '--input-ipc-server=' + pipePath,
       '--no-border',
+      '--keepaspect-window=no',
       '--force-window=immediate',
       '--hwdec=auto-safe',
       '--vo=gpu-next',
@@ -254,6 +255,7 @@ export class NativeMpvController {
     else if (cmd === 'toggle-mute') this.send(['cycle', 'mute'])
     else if (cmd === 'set-speed') this.send(['set_property', 'speed', Number(arg) || 1])
     else if (cmd === 'toggle-fullscreen') this.send(['cycle', 'fullscreen'])
+    else if (cmd === 'set-fullscreen') this.send(['set_property', 'fullscreen', Boolean(arg)])
     else if (cmd === 'set-geometry' && typeof arg === 'string')
       this.send(['set_property', 'geometry', arg])
     else if (cmd === 'set-ontop') this.send(['set_property', 'ontop', Boolean(arg)])

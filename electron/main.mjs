@@ -127,13 +127,24 @@ if (!gotLock) {
     const syncBounds = () => {
       if (!shellWin || shellWin.isDestroyed() || !uiWin || uiWin.isDestroyed()) return
       if (shellWin.isMinimized()) return
-      uiWin.setBounds(shellWin.getContentBounds())
-      if (mpv?.state?.active) mpv.command('set-geometry', mpvGeometryFor(shellWin))
+      const isFull = shellWin.isFullScreen()
+      const targetBounds = isFull
+        ? screen.getDisplayMatching(shellWin.getBounds()).bounds
+        : shellWin.getContentBounds()
+      uiWin.setBounds(targetBounds)
+      if (mpv?.state?.active) {
+        if (isFull) mpv.command('set-fullscreen', true)
+        else {
+          mpv.command('set-fullscreen', false)
+          mpv.command('set-geometry', mpvGeometryFor(shellWin))
+        }
+      }
     }
     const syncLayer = (active) => {
       if (!uiWin || uiWin.isDestroyed()) return
       if (active) {
-        uiWin.setAlwaysOnTop(true, 'floating')
+        const level = shellWin && !shellWin.isDestroyed() && shellWin.isFullScreen() ? 'screen-saver' : 'floating'
+        uiWin.setAlwaysOnTop(true, level)
         uiWin.moveTop()
       } else {
         uiWin.setAlwaysOnTop(false)
