@@ -51,8 +51,14 @@ const listen = (server, port, ip) =>
   })
 function respond(res, status, data, mime = 'application/json') {
   if (res.destroyed) return
-  res.writeHead(status, { 'Content-Type': mime })
-  res.end(mime === 'application/json' ? JSON.stringify(data) : data)
+  const bodyBuf =
+    mime === 'application/json'
+      ? Buffer.from(JSON.stringify(data))
+      : Buffer.isBuffer(data)
+        ? data
+        : Buffer.from(String(data))
+  res.writeHead(status, { 'Content-Type': mime, 'Content-Length': bodyBuf.length })
+  res.end(bodyBuf)
 }
 async function body(req) {
   let data = ''
@@ -128,12 +134,24 @@ export async function start({
   }
   const timer = setInterval(expire, 5000)
   timer.unref()
-  function resolveDevice(req) {
-    const key = req.headers.cookie
+  function deviceToken(req) {
+    const fromCookie = req.headers.cookie
       ?.split(';')
       .map((s) => s.trim())
       .find((s) => s.startsWith('rr_device='))
       ?.slice(10)
+    if (fromCookie) return fromCookie
+    const fromHeader = req.headers['x-reelroom-device']
+    if (typeof fromHeader === 'string' && fromHeader) return fromHeader.trim()
+    if (req.url?.includes('token=')) {
+      const q = new URLSearchParams(req.url.split('?')[1] || '')
+      const t = q.get('token')
+      if (t) return t
+    }
+    return ''
+  }
+  function resolveDevice(req) {
+    const key = deviceToken(req)
     const d = devices.get(key)
     if (!d || d.ip !== req.socket.remoteAddress || d.until <= Date.now()) return null
     d.last = Date.now()
@@ -303,7 +321,7 @@ export async function start({
               'Set-Cookie',
               'rr_device=' + key + '; Path=/; Max-Age=43200; SameSite=Strict; HttpOnly',
             )
-            return respond(res, 200, { role: 'pending', code: d.code })
+            return respond(res, 200, { role: 'pending', code: d.code, token: key })
           }
           if (!host && path === '/api/leave') {
             if (device) for (const [key, d] of devices) if (d === device) revoke(key)
@@ -429,7 +447,38 @@ export async function start({
             })
             if (!permitted() || lib.files.get(file.data.id)?.key !== file.key || res.destroyed)
               throw fail(403, 'Sharing ended.')
-            return respond(res, 200, req.method === 'HEAD' ? '' : result.data, result.mime)
+            let outData = result.data
+            if (asset === 'index.m3u8' && req.url?.includes('token=')) {
+              const qToken = new URLSearchParams(req.url.split('?')[1] || '').get('token')
+              if (qToken) {
+                const enc = encodeURIComponent(qToken)
+                outData = String(outData)
+                  .replace(/URI="init\.mp4"/g, `URI="init.mp4?token=${enc}"`)
+                  .replace(/^(seg\d+\.m4s)\r?$/gm, `$1?token=${enc}`)
+              }
+            }
+            const buf = Buffer.isBuffer(outData) ? outData : Buffer.from(String(outData))
+            res.setHeader('Accept-Ranges', 'bytes')
+            if (req.headers.range && asset !== 'index.m3u8') {
+              const range = rangeFor(req.headers.range, buf.length)
+              if (!range) {
+                res.writeHead(416, { 'Content-Range': 'bytes */' + buf.length })
+                return res.end()
+              }
+              const [start, end] = range
+              const slice = buf.subarray(start, end + 1)
+              res.writeHead(206, {
+                'Content-Type': result.mime,
+                'Content-Range': 'bytes ' + start + '-' + end + '/' + buf.length,
+                'Content-Length': slice.length,
+              })
+              return res.end(req.method === 'HEAD' ? undefined : slice)
+            }
+            res.writeHead(200, {
+              'Content-Type': result.mime,
+              'Content-Length': buf.length,
+            })
+            return res.end(req.method === 'HEAD' ? undefined : buf)
           }
           const posterMatch = /^\/(poster|backdrop)\/(\d+)$/.exec(path)
           if (posterMatch) {
@@ -581,8 +630,8 @@ export async function start({
         })
       }
     })
-    server.requestTimeout = 15000
-    server.headersTimeout = 10000
+    server.requestTimeout = 35000
+    server.headersTimeout = 15000
     return server
   }
   const admin = makeServer(true)

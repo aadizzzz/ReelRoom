@@ -1255,7 +1255,7 @@ export class Library {
       if (buf.length > 0)
         return {
           data: buf,
-          mime: asset === 'init.mp4' ? 'video/mp4' : 'video/iso.segment',
+          mime: 'video/mp4',
         }
       return null
     }

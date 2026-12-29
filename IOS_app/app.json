@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "ReelRoom",
+    "slug": "reelroom-ios",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#08090b",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true,
+          "NSAllowsArbitraryLoads": true
+        },
+        "NSCameraUsageDescription": "Scan the ReelRoom QR code on your laptop to connect."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#08090b",
+        "foregroundImage": "./assets/icon.png"
+      },
+      "usesCleartextTraffic": true,
+      "permissions": ["CAMERA"]
+    },
+    "plugins": [
+      "expo-video",
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "DEFAULT"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow ReelRoom to scan the pairing QR code on your laptop."
+        }
+      ]
+    ]
+  }
+}
