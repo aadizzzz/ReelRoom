@@ -29,7 +29,8 @@ import { useProfile, open, useUI, useStore } from './store'
 import type { Status, Media } from './catalog'
 import { Logo, Dialog, IconBtn, Options, Empty } from './ui'
 import { Home, Library, Details, SearchPanel } from './Library'
-import { Sources, SharePanel, Receiver } from './Sharing'
+import { Sources, SharePanel } from './Sharing'
+import { Landing } from './Landing'
 const Player = lazy(() => import('./Player'))
 function Settings() {
   const status = useStatus(),
@@ -365,10 +366,12 @@ function Loading() {
   )
 }
 function App() {
+  const { pathname } = useLocation()
+  const [enteredLocal, setEnteredLocal] = useState(false)
   const state = useQuery({
     queryKey: ['status'],
     queryFn: () => request<Status>('status'),
-    refetchInterval: 2000,
+    refetchInterval: (q) => (q.state.status === 'error' ? false : 2000),
     refetchIntervalInBackground: true,
   })
   const status = state.data,
@@ -383,7 +386,12 @@ function App() {
     if (allowed) void refetch()
     else client.removeQueries({ queryKey: ['videos'] })
   }, [status?.version, allowed, refetch])
-  if (state.error || (allowed && error))
+
+  // Deployed static web app (no local Node backend at /api/status) → show cinematic Host/User Landing Page
+  if (state.error) {
+    return <Landing localAvailable={false} />
+  }
+  if (allowed && error)
     return (
       <div className="pairScreen">
         <div className="pairBox">
@@ -403,7 +411,18 @@ function App() {
       </div>
     )
   if (!status) return <Loading />
-  if (!allowed) return <Receiver status={status} />
+  if (pathname === '/welcome' && !enteredLocal) {
+    return (
+      <Landing
+        status={status}
+        localAvailable
+        onEnterHost={() => setEnteredLocal(true)}
+      />
+    )
+  }
+  if (!allowed) {
+    return <Landing status={status} localAvailable />
+  }
   if (!data) return <Loading />
   return (
     <LibraryContext.Provider value={{ status, items: data }}>
