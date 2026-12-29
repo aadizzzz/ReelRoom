@@ -301,8 +301,19 @@ export async function start({
               .trim()
               .slice(0, 42)
             if (!name) throw fail(400, 'Enter a device name.')
-            const now = Date.now(),
-              times = (attempts.get(ip) || []).filter((t) => now - t < 60000)
+            const now = Date.now()
+            // Reuse an existing pending request from this exact IP & device name instead of creating duplicates
+            for (const [existingKey, existing] of devices) {
+              if (!existing.approved && existing.ip === ip && existing.name === name && existing.until > now) {
+                existing.last = now
+                res.setHeader(
+                  'Set-Cookie',
+                  'rr_device=' + existingKey + '; Path=/; Max-Age=43200; SameSite=Strict; HttpOnly',
+                )
+                return respond(res, 200, { role: 'pending', code: existing.code, token: existingKey })
+              }
+            }
+            const times = (attempts.get(ip) || []).filter((t) => now - t < 60000)
             if (times.length >= 6 || devices.size >= 40)
               throw fail(429, 'Please wait a minute and try again.')
             attempts.set(ip, [...times, now])

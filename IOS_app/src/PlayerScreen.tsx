@@ -97,7 +97,11 @@ export function PlayerScreen({
   const [barWidth, setBarWidth] = useState(1)
 
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const seekDebounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingDirectSeek = useRef<number | null>(null)
+  const loadSeqRef = useRef(0)
+  const mountedRef = useRef(true)
+  const [seekPreviewTime, setSeekPreviewTime] = useState<number | null>(null)
 
   const audioTracks: AudioTrack[] = media.audioTracks || []
   const subtitles: SubtitleTrack[] = media.subtitles || []
@@ -118,9 +122,13 @@ export function PlayerScreen({
     setForceCompat(false)
   }, [initialMedia.id])
 
-  // Unlock orientation when leaving player
+  // Cleanup timers, orientation, and safely pause player on unmount
   useEffect(() => {
+    mountedRef.current = true
     return () => {
+      mountedRef.current = false
+      if (hideTimer.current) clearTimeout(hideTimer.current)
+      if (seekDebounceTimer.current) clearTimeout(seekDebounceTimer.current)
       ScreenOrientation.unlockAsync().catch(() => {})
     }
   }, [])
@@ -210,10 +218,10 @@ export function PlayerScreen({
     p.preservesPitch = true
   })
 
-  // Load / reload source whenever streamPlan changes
+  // Load / reload source whenever streamPlan changes (serialized with sequence guard)
   useEffect(() => {
     if (probing) return
-    let cancelled = false
+    const seq = ++loadSeqRef.current
     setErrorMsg('')
     setBuffering(true)
     const source: VideoSource = {
@@ -225,23 +233,25 @@ export function PlayerScreen({
     } else {
       pendingDirectSeek.current = null
     }
+    try {
+      player.pause()
+    } catch {}
     player
       .replaceAsync(source)
       .then(() => {
-        if (cancelled) return
-        player.playbackRate = speed
-        player.play()
+        if (!mountedRef.current || seq !== loadSeqRef.current) return
+        try {
+          player.playbackRate = speed
+          player.play()
+        } catch {}
       })
       .catch((e: unknown) => {
-        if (!cancelled) {
+        if (mountedRef.current && seq === loadSeqRef.current) {
           setBuffering(false)
           setErrorMsg(e instanceof Error ? e.message : 'Unable to start playback.')
         }
       })
-    return () => {
-      cancelled = true
-    }
-  }, [probing, streamPlan.url, streamPlan.isHls, conn.cookie, player])
+  }, [probing, streamPlan.url, streamPlan.isHls, player])
 
   // Apply playback speed
   useEffect(() => {
@@ -326,7 +336,8 @@ export function PlayerScreen({
 
   const totalDuration = media.duration || localDuration || 0
   const actualTime = streamPlan.isHls ? streamOffset + localTime : localTime
-  const clampedTime = totalDuration > 0 ? Math.min(totalDuration, Math.max(0, actualTime)) : actualTime
+  const displayedTime = seekPreviewTime !== null ? seekPreviewTime : actualTime
+  const clampedTime = totalDuration > 0 ? Math.min(totalDuration, Math.max(0, displayedTime)) : displayedTime
 
   // Save watch progress every ~3 seconds
   const lastSavedRef = useRef(0)
@@ -358,8 +369,10 @@ export function PlayerScreen({
   }, [isPlaying, hudVisible, sheet, locked])
 
   const togglePlay = () => {
-    if (isPlaying) player.pause()
-    else player.play()
+    try {
+      if (isPlaying) player.pause()
+      else player.play()
+    } catch {}
     bumpHud()
   }
 
@@ -371,18 +384,28 @@ export function PlayerScreen({
         player.currentTime = clamped
       } catch {}
       setLocalTime(clamped)
+      setSeekPreviewTime(null)
       return
     }
     // If target is already inside the active HLS session window, seek natively without restarting FFmpeg
     const localTarget = clamped - streamOffset
     if (localTarget >= 0 && localDuration > 0 && localTarget < localDuration - 1) {
+      if (seekDebounceTimer.current) clearTimeout(seekDebounceTimer.current)
+      setSeekPreviewTime(null)
       try {
         player.currentTime = localTarget
       } catch {}
       setLocalTime(localTarget)
     } else {
-      setLocalTime(0)
-      setStreamOffset(Math.floor(clamped))
+      // Debounce rapid -10s/+10s taps so FFmpeg & AVPlayer never race or freeze
+      setSeekPreviewTime(clamped)
+      if (seekDebounceTimer.current) clearTimeout(seekDebounceTimer.current)
+      seekDebounceTimer.current = setTimeout(() => {
+        if (!mountedRef.current) return
+        setSeekPreviewTime(null)
+        setLocalTime(0)
+        setStreamOffset(Math.floor(clamped))
+      }, 240)
     }
   }
 
@@ -830,6 +853,7 @@ export function PlayerScreen({
         visible={sheet !== 'none'}
         transparent
         animationType="slide"
+        supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}
         onRequestClose={() => setSheet('none')}
       >
         <Pressable style={styles.sheetBackdrop} onPress={() => setSheet('none')}>
@@ -1002,10 +1026,11 @@ const styles = StyleSheet.create({
   hudTitle: { color: colors.white, fontSize: 16, fontWeight: '800' },
   hudSub: { color: '#d0d5e2', fontSize: 12, marginTop: 1 },
   qualityGlass: {
-    height: 30,
+    height: 32,
   },
   qualityGlassInner: {
-    paddingHorizontal: 10,
+    height: 32,
+    paddingHorizontal: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },

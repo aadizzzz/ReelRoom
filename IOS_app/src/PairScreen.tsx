@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -40,8 +40,9 @@ export function PairScreen({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [scannerOpen, setScannerOpen] = useState(false)
-  const [scannedLock, setScannedLock] = useState(false)
   const [permission, requestPermission] = useCameraPermissions()
+  const scannedRef = useRef(false)
+  const connectingRef = useRef(false)
 
   useEffect(() => {
     if (!pendingConnection) return
@@ -73,12 +74,14 @@ export function PairScreen({
   }, [pendingConnection, onApproved, onPending])
 
   const connect = async (rawAddr?: string) => {
+    if (connectingRef.current) return
     setError('')
     const url = normalizeServerUrl(rawAddr ?? address)
     if (!url) {
       setError('Enter your laptop address, e.g. 192.168.1.50:4747')
       return
     }
+    connectingRef.current = true
     setBusy(true)
     try {
       // First check if the server is reachable
@@ -101,6 +104,7 @@ export function PairScreen({
           : 'Could not reach ReelRoom. Make sure your phone and laptop are on the same Wi-Fi.',
       )
     } finally {
+      connectingRef.current = false
       setBusy(false)
     }
   }
@@ -114,15 +118,15 @@ export function PairScreen({
         return
       }
     }
-    setScannedLock(false)
+    scannedRef.current = false
     setScannerOpen(true)
   }
 
   const handleBarcode = ({ data }: { data: string }) => {
-    if (scannedLock) return
+    if (scannedRef.current || connectingRef.current) return
     const url = normalizeServerUrl(data)
     if (!url) return
-    setScannedLock(true)
+    scannedRef.current = true
     setScannerOpen(false)
     setAddress(url)
     void connect(url)

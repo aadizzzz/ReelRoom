@@ -809,6 +809,7 @@ const styles = StyleSheet.create({
   },
   searchCapsule: { flex: 1, height: 58 },
   searchCapsuleInner: {
+    height: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
@@ -816,10 +817,11 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    height: 44,
     color: colors.white,
     fontSize: 16,
     fontWeight: '500',
-    paddingVertical: 8,
+    paddingVertical: 0,
   },
   clearIconBtn: {
     width: 32,
@@ -852,6 +854,7 @@ const styles = StyleSheet.create({
   },
   tabSearchCapsule: {
     height: 52,
+    justifyContent: 'center',
   },
   tabResultsScroll: {
     paddingBottom: 120,

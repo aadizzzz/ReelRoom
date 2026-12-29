@@ -51,14 +51,10 @@ export function LiquidGlassSurface({
     const glassStyle: GlassStyle = variant === 'lens' ? 'clear' : 'regular'
     const tintColor =
       variant === 'elevated'
-        ? 'rgba(18, 20, 28, 0.45)'
-        : variant === 'player'
-          ? 'rgba(16, 18, 24, 0.32)'
-          : variant === 'indicator'
-            ? 'rgba(255, 255, 255, 0.14)'
-            : variant === 'lens'
-              ? undefined
-              : 'rgba(18, 20, 28, 0.18)'
+        ? 'rgba(18, 20, 28, 0.36)'
+        : variant === 'indicator'
+          ? 'rgba(255, 255, 255, 0.14)'
+          : undefined
 
     return (
       <GlassView

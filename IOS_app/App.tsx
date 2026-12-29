@@ -235,64 +235,17 @@ function RootApp() {
     )
   }
 
-  if (playingMedia) {
-    return (
-      <PlayerScreen
-        conn={conn}
-        media={playingMedia}
-        nextEpisode={nextEpisode}
-        initialTime={progress[String(playingMedia.id)]?.time || 0}
-        subStyle={subStyle}
-        reducedTransparency={glassPrefs.reducedTransparency}
-        onSubStyleChange={handleSubStyleChange}
-        onProgress={handleProgress}
-        onSelectMedia={(next) => setPlayingMedia(next)}
-        onClose={() => setPlayingMedia(null)}
-      />
-    )
-  }
-
-  if (settingsOpen) {
-    return (
-      <>
-        <StatusBar style="light" />
-        <SettingsScreen
-          conn={conn}
-          totalTitles={items.length}
-          glassPrefs={glassPrefs}
-          onGlassPrefsChange={handleGlassPrefsChange}
-          onRefresh={() => void syncLibrary(false)}
-          onClearHistory={handleClearHistory}
-          onDisconnect={() => void handleDisconnect()}
-          onBack={() => setSettingsOpen(false)}
-        />
-      </>
-    )
-  }
-
-  if (selectedGroup) {
-    return (
-      <>
-        <StatusBar style="light" />
-        <DetailsScreen
-          conn={conn}
-          group={selectedGroup}
-          progress={progress}
-          onBack={() => setSelectedGroup(null)}
-          onPlay={(m) => setPlayingMedia(m)}
-        />
-      </>
-    )
-  }
-
-  // On iOS: use Apple's REAL native UITabBarController (iOS 26 Liquid Glass with real prismatic
-  // refractive bubble, SF Symbols, detached circular Search tab, and native minimize-on-scroll!)
+  // On iOS: keep Apple's REAL native UITabBarController mounted at all times (hidden when
+  // viewing Details/Settings/Player) so native provenance, scroll positions, and Liquid Glass
+  // state never glitch or reset!
   if (Platform.OS === 'ios') {
+    const overlayActive = Boolean(playingMedia || selectedGroup || settingsOpen)
     return (
       <View style={styles.root}>
         <StatusBar style="light" />
         <Tabs.Host
           colorScheme="dark"
+          tabBarHidden={overlayActive}
           nativeContainerStyle={{ backgroundColor: colors.bg }}
           navStateRequest={{
             selectedScreenKey: nativeTab,
@@ -419,7 +372,7 @@ function RootApp() {
                 items={items}
                 progress={progress}
                 recentSearches={recentSearches}
-                active={nativeTab === 'search'}
+                active={nativeTab === 'search' && !overlayActive}
                 reducedTransparency={glassPrefs.reducedTransparency}
                 onSaveSearch={handleSaveSearch}
                 onClearRecent={handleClearRecent}
@@ -429,11 +382,105 @@ function RootApp() {
             </SafeAreaView>
           </Tabs.Screen>
         </Tabs.Host>
+
+        {selectedGroup && !playingMedia && !settingsOpen ? (
+          <View style={[StyleSheet.absoluteFill, styles.overlayLayer]}>
+            <DetailsScreen
+              conn={conn}
+              group={selectedGroup}
+              progress={progress}
+              onBack={() => setSelectedGroup(null)}
+              onPlay={(m) => setPlayingMedia(m)}
+            />
+          </View>
+        ) : null}
+
+        {settingsOpen && !playingMedia ? (
+          <View style={[StyleSheet.absoluteFill, styles.overlayLayer]}>
+            <SettingsScreen
+              conn={conn}
+              totalTitles={items.length}
+              glassPrefs={glassPrefs}
+              onGlassPrefsChange={handleGlassPrefsChange}
+              onRefresh={() => void syncLibrary(false)}
+              onClearHistory={handleClearHistory}
+              onDisconnect={() => void handleDisconnect()}
+              onBack={() => setSettingsOpen(false)}
+            />
+          </View>
+        ) : null}
+
+        {playingMedia ? (
+          <View style={[StyleSheet.absoluteFill, styles.overlayLayer]}>
+            <PlayerScreen
+              conn={conn}
+              media={playingMedia}
+              nextEpisode={nextEpisode}
+              initialTime={progress[String(playingMedia.id)]?.time || 0}
+              subStyle={subStyle}
+              reducedTransparency={glassPrefs.reducedTransparency}
+              onSubStyleChange={handleSubStyleChange}
+              onProgress={handleProgress}
+              onSelectMedia={(next) => setPlayingMedia(next)}
+              onClose={() => setPlayingMedia(null)}
+            />
+          </View>
+        ) : null}
       </View>
     )
   }
 
   // Android / Web fallback: custom floating Liquid Glass navigation
+  if (playingMedia) {
+    return (
+      <PlayerScreen
+        conn={conn}
+        media={playingMedia}
+        nextEpisode={nextEpisode}
+        initialTime={progress[String(playingMedia.id)]?.time || 0}
+        subStyle={subStyle}
+        reducedTransparency={glassPrefs.reducedTransparency}
+        onSubStyleChange={handleSubStyleChange}
+        onProgress={handleProgress}
+        onSelectMedia={(next) => setPlayingMedia(next)}
+        onClose={() => setPlayingMedia(null)}
+      />
+    )
+  }
+
+  if (settingsOpen) {
+    return (
+      <>
+        <StatusBar style="light" />
+        <SettingsScreen
+          conn={conn}
+          totalTitles={items.length}
+          glassPrefs={glassPrefs}
+          onGlassPrefsChange={handleGlassPrefsChange}
+          onRefresh={() => void syncLibrary(false)}
+          onClearHistory={handleClearHistory}
+          onDisconnect={() => void handleDisconnect()}
+          onBack={() => setSettingsOpen(false)}
+        />
+      </>
+    )
+  }
+
+  if (selectedGroup) {
+    return (
+      <>
+        <StatusBar style="light" />
+        <DetailsScreen
+          conn={conn}
+          group={selectedGroup}
+          progress={progress}
+          onBack={() => setSelectedGroup(null)}
+          onPlay={(m) => setPlayingMedia(m)}
+        />
+      </>
+    )
+  }
+
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
       <StatusBar style="light" />
@@ -519,4 +566,5 @@ export default function App() {
 const styles = StyleSheet.create({
   boot: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   root: { flex: 1, backgroundColor: colors.bg },
+  overlayLayer: { backgroundColor: colors.bg, zIndex: 100 },
 })
