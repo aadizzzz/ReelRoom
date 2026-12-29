@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useVideoPlayer, VideoView, type VideoContentFit, type VideoSource } from 'expo-video'
 import * as ScreenOrientation from 'expo-screen-orientation'
 import { Ionicons } from '@expo/vector-icons'
+import { GlassContainer } from 'expo-glass-effect'
 import {
   fetchMediaInfo,
   fetchSubtitleCues,
@@ -22,6 +23,7 @@ import {
 import {
   LiquidGlassButton,
   LiquidGlassSurface,
+  nativeLiquidGlassSupported,
 } from './components/liquid-glass/LiquidGlassSurface'
 import { colors, radius } from './theme'
 import type { AudioTrack, Connection, Media, SubStyle, SubtitleTrack, VttCue } from './types'
@@ -566,16 +568,19 @@ export function PlayerScreen({
                   .join(' · ')}
               </Text>
             </View>
-            <LiquidGlassSurface
-              borderRadius={999}
-              variant="player"
-              reducedTransparency={reducedTransparency}
-              disableShadow
-              style={styles.qualityGlass}
-              contentStyle={styles.qualityGlassInner}
-            >
-              <Text style={styles.qualityTagText}>{streamPlan.badge}</Text>
-            </LiquidGlassSurface>
+            <Pressable onPress={() => setSheet('settings')}>
+              <LiquidGlassSurface
+                borderRadius={999}
+                variant="player"
+                interactive
+                reducedTransparency={reducedTransparency}
+                disableShadow
+                style={styles.qualityGlass}
+                contentStyle={styles.qualityGlassInner}
+              >
+                <Text style={styles.qualityTagText}>{streamPlan.badge}</Text>
+              </LiquidGlassSurface>
+            </Pressable>
             <LiquidGlassButton
               variant="player"
               reducedTransparency={reducedTransparency}
@@ -587,125 +592,236 @@ export function PlayerScreen({
             </LiquidGlassButton>
           </View>
 
-          {/* Center Transport */}
-          <View style={styles.centerControls}>
-            <LiquidGlassButton
-              variant="player"
-              reducedTransparency={reducedTransparency}
-              accessibilityLabel="Rewind 10 seconds"
-              style={styles.skipBtn}
-              onPress={() => seekToGlobal(clampedTime - 10)}
-            >
-              <Ionicons name="play-back" size={22} color={colors.white} />
-              <Text style={styles.skipLabel}>10</Text>
-            </LiquidGlassButton>
-            <LiquidGlassButton
-              variant="indicator"
-              reducedTransparency={reducedTransparency}
-              accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
-              style={styles.playMainBtn}
-              onPress={togglePlay}
-            >
-              <Ionicons
-                name={isPlaying ? 'pause' : 'play'}
-                size={34}
-                color={colors.white}
-                style={!isPlaying ? { marginLeft: 3 } : undefined}
-              />
-            </LiquidGlassButton>
-            <LiquidGlassButton
-              variant="player"
-              reducedTransparency={reducedTransparency}
-              accessibilityLabel="Forward 10 seconds"
-              style={styles.skipBtn}
-              onPress={() => seekToGlobal(clampedTime + 10)}
-            >
-              <Ionicons name="play-forward" size={22} color={colors.white} />
-              <Text style={styles.skipLabel}>10</Text>
-            </LiquidGlassButton>
-          </View>
-
-          {/* Bottom Floating Liquid Glass Control Capsule */}
-          <LiquidGlassSurface
-            borderRadius={24}
-            variant="player"
-            reducedTransparency={reducedTransparency}
-            style={styles.bottomGlassShell}
-            contentStyle={styles.bottomBar}
-          >
-            <View style={styles.timeRow}>
-              <Text style={styles.timeText}>{formatTime(clampedTime)}</Text>
-              <Text style={styles.timeText}>
-                {totalDuration > 0 ? `-${formatTime(Math.max(0, totalDuration - clampedTime))}` : '--:--'}
-              </Text>
+          {/* Center Transport in Native iOS 26 GlassContainer */}
+          {nativeLiquidGlassSupported && !reducedTransparency ? (
+            <GlassContainer spacing={16} style={styles.centerControls}>
+              <LiquidGlassButton
+                variant="player"
+                reducedTransparency={reducedTransparency}
+                accessibilityLabel="Rewind 10 seconds"
+                style={styles.skipBtn}
+                onPress={() => seekToGlobal(clampedTime - 10)}
+              >
+                <Ionicons name="play-back" size={22} color={colors.white} />
+                <Text style={styles.skipLabel}>10</Text>
+              </LiquidGlassButton>
+              <LiquidGlassButton
+                variant="indicator"
+                reducedTransparency={reducedTransparency}
+                accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
+                style={styles.playMainBtn}
+                onPress={togglePlay}
+              >
+                <Ionicons
+                  name={isPlaying ? 'pause' : 'play'}
+                  size={34}
+                  color={colors.white}
+                  style={!isPlaying ? { marginLeft: 3 } : undefined}
+                />
+              </LiquidGlassButton>
+              <LiquidGlassButton
+                variant="player"
+                reducedTransparency={reducedTransparency}
+                accessibilityLabel="Forward 10 seconds"
+                style={styles.skipBtn}
+                onPress={() => seekToGlobal(clampedTime + 10)}
+              >
+                <Ionicons name="play-forward" size={22} color={colors.white} />
+                <Text style={styles.skipLabel}>10</Text>
+              </LiquidGlassButton>
+            </GlassContainer>
+          ) : (
+            <View style={styles.centerControls}>
+              <LiquidGlassButton
+                variant="player"
+                reducedTransparency={reducedTransparency}
+                accessibilityLabel="Rewind 10 seconds"
+                style={styles.skipBtn}
+                onPress={() => seekToGlobal(clampedTime - 10)}
+              >
+                <Ionicons name="play-back" size={22} color={colors.white} />
+                <Text style={styles.skipLabel}>10</Text>
+              </LiquidGlassButton>
+              <LiquidGlassButton
+                variant="indicator"
+                reducedTransparency={reducedTransparency}
+                accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
+                style={styles.playMainBtn}
+                onPress={togglePlay}
+              >
+                <Ionicons
+                  name={isPlaying ? 'pause' : 'play'}
+                  size={34}
+                  color={colors.white}
+                  style={!isPlaying ? { marginLeft: 3 } : undefined}
+                />
+              </LiquidGlassButton>
+              <LiquidGlassButton
+                variant="player"
+                reducedTransparency={reducedTransparency}
+                accessibilityLabel="Forward 10 seconds"
+                style={styles.skipBtn}
+                onPress={() => seekToGlobal(clampedTime + 10)}
+              >
+                <Ionicons name="play-forward" size={22} color={colors.white} />
+                <Text style={styles.skipLabel}>10</Text>
+              </LiquidGlassButton>
             </View>
+          )}
 
-            {/* Interactive Seekbar */}
-            <Pressable
-              style={styles.seekTouch}
-              onLayout={(e) => setBarWidth(Math.max(1, e.nativeEvent.layout.width))}
-              onPress={(e) => {
-                if (totalDuration <= 0) return
-                const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / barWidth))
-                seekToGlobal(ratio * totalDuration)
-              }}
+          {/* Bottom Floating Liquid Glass Timeline + iOS 26 Action Dock */}
+          <View style={styles.bottomStack}>
+            {/* Seekbar Glass Pill */}
+            <LiquidGlassSurface
+              borderRadius={20}
+              variant="player"
+              reducedTransparency={reducedTransparency}
+              style={styles.timelineGlass}
+              contentStyle={styles.timelineInner}
             >
-              <View style={styles.seekTrack}>
-                <View style={[styles.seekFill, { width: `${progressPct}%` }]} />
-                <View style={[styles.seekThumb, { left: `${progressPct}%` }]} />
+              <View style={styles.timeRow}>
+                <Text style={styles.timeText}>{formatTime(clampedTime)}</Text>
+                <Text style={styles.timeText}>
+                  {totalDuration > 0
+                    ? `-${formatTime(Math.max(0, totalDuration - clampedTime))}`
+                    : '--:--'}
+                </Text>
               </View>
-            </Pressable>
-
-            {/* Action Controls — Always preserved in Portrait AND Landscape */}
-            <View style={styles.actionsRow}>
-              <Pressable style={styles.actionBtn} onPress={() => setSheet('audio')}>
-                <Ionicons name="musical-notes-outline" size={18} color={colors.white} />
-                <Text style={styles.actionText}>Audio</Text>
-              </Pressable>
 
               <Pressable
-                style={[styles.actionBtn, subId !== 'off' && styles.actionBtnActive]}
-                onPress={() => setSheet('subtitles')}
+                style={styles.seekTouch}
+                onLayout={(e) => setBarWidth(Math.max(1, e.nativeEvent.layout.width))}
+                onPress={(e) => {
+                  if (totalDuration <= 0) return
+                  const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / barWidth))
+                  seekToGlobal(ratio * totalDuration)
+                }}
               >
-                <Ionicons
-                  name="chatbox-ellipses-outline"
-                  size={18}
-                  color={subId !== 'off' ? colors.accent : colors.white}
-                />
-                <Text style={[styles.actionText, subId !== 'off' && { color: colors.accent }]}>
-                  Subtitles
-                </Text>
+                <View style={styles.seekTrack}>
+                  <View style={[styles.seekFill, { width: `${progressPct}%` }]} />
+                  <View style={[styles.seekThumb, { left: `${progressPct}%` }]} />
+                </View>
               </Pressable>
+            </LiquidGlassSurface>
 
-              <Pressable style={styles.actionBtn} onPress={() => setSheet('settings')}>
-                <Ionicons name="settings-outline" size={18} color={colors.white} />
-                <Text style={styles.actionText}>
-                  {speed !== 1 ? `${speed}×` : streamPlan.badge}
-                </Text>
-              </Pressable>
+            {/* iOS 26 Floating Liquid Glass Player Controls Dock + Detached Landscape Button */}
+            {nativeLiquidGlassSupported && !reducedTransparency ? (
+              <GlassContainer spacing={10} style={styles.playerDockRow}>
+                <LiquidGlassSurface
+                  borderRadius={999}
+                  variant="player"
+                  interactive
+                  reducedTransparency={reducedTransparency}
+                  style={styles.playerMainDock}
+                  contentStyle={styles.actionsRow}
+                >
+                  <Pressable style={styles.actionBtn} onPress={() => setSheet('audio')}>
+                    <Ionicons name="musical-notes-outline" size={19} color={colors.white} />
+                    <Text style={styles.actionText}>Audio</Text>
+                  </Pressable>
 
-              {nextEpisode ? (
-                <Pressable style={styles.actionBtn} onPress={() => onSelectMedia(nextEpisode)}>
-                  <Ionicons name="play-skip-forward-outline" size={18} color={colors.white} />
-                  <Text style={styles.actionText}>Next Ep</Text>
-                </Pressable>
-              ) : null}
+                  <Pressable
+                    style={[styles.actionBtn, subId !== 'off' && styles.actionBtnActive]}
+                    onPress={() => setSheet('subtitles')}
+                  >
+                    <Ionicons
+                      name="chatbox-ellipses-outline"
+                      size={19}
+                      color={subId !== 'off' ? colors.accent : colors.white}
+                    />
+                    <Text style={[styles.actionText, subId !== 'off' && { color: colors.accent }]}>
+                      Subtitles
+                    </Text>
+                  </Pressable>
 
-              <Pressable
-                style={[styles.actionBtn, landscape && styles.actionBtnActive]}
-                onPress={toggleLandscape}
-              >
-                <Ionicons
-                  name={landscape ? 'phone-portrait-outline' : 'phone-landscape-outline'}
-                  size={18}
-                  color={landscape ? colors.accent : colors.white}
-                />
-                <Text style={[styles.actionText, landscape && { color: colors.accent }]}>
-                  {landscape ? 'Portrait' : 'Landscape'}
-                </Text>
-              </Pressable>
-            </View>
-          </LiquidGlassSurface>
+                  <Pressable style={styles.actionBtn} onPress={() => setSheet('settings')}>
+                    <Ionicons name="options-outline" size={19} color={colors.white} />
+                    <Text style={styles.actionText}>
+                      {speed !== 1 ? `${speed}×` : 'Options'}
+                    </Text>
+                  </Pressable>
+
+                  {nextEpisode ? (
+                    <Pressable style={styles.actionBtn} onPress={() => onSelectMedia(nextEpisode)}>
+                      <Ionicons name="play-skip-forward-outline" size={19} color={colors.white} />
+                      <Text style={styles.actionText}>Next</Text>
+                    </Pressable>
+                  ) : null}
+                </LiquidGlassSurface>
+
+                <LiquidGlassButton
+                  variant={landscape ? 'indicator' : 'player'}
+                  reducedTransparency={reducedTransparency}
+                  accessibilityLabel={landscape ? 'Switch to Portrait' : 'Switch to Landscape'}
+                  style={styles.landscapeCircleBtn}
+                  onPress={toggleLandscape}
+                >
+                  <Ionicons
+                    name={landscape ? 'phone-portrait-outline' : 'phone-landscape-outline'}
+                    size={22}
+                    color={landscape ? colors.accent : colors.white}
+                  />
+                </LiquidGlassButton>
+              </GlassContainer>
+            ) : (
+              <View style={styles.playerDockRow}>
+                <LiquidGlassSurface
+                  borderRadius={999}
+                  variant="player"
+                  reducedTransparency={reducedTransparency}
+                  style={styles.playerMainDock}
+                  contentStyle={styles.actionsRow}
+                >
+                  <Pressable style={styles.actionBtn} onPress={() => setSheet('audio')}>
+                    <Ionicons name="musical-notes-outline" size={19} color={colors.white} />
+                    <Text style={styles.actionText}>Audio</Text>
+                  </Pressable>
+
+                  <Pressable
+                    style={[styles.actionBtn, subId !== 'off' && styles.actionBtnActive]}
+                    onPress={() => setSheet('subtitles')}
+                  >
+                    <Ionicons
+                      name="chatbox-ellipses-outline"
+                      size={19}
+                      color={subId !== 'off' ? colors.accent : colors.white}
+                    />
+                    <Text style={[styles.actionText, subId !== 'off' && { color: colors.accent }]}>
+                      Subtitles
+                    </Text>
+                  </Pressable>
+
+                  <Pressable style={styles.actionBtn} onPress={() => setSheet('settings')}>
+                    <Ionicons name="options-outline" size={19} color={colors.white} />
+                    <Text style={styles.actionText}>
+                      {speed !== 1 ? `${speed}×` : 'Options'}
+                    </Text>
+                  </Pressable>
+
+                  {nextEpisode ? (
+                    <Pressable style={styles.actionBtn} onPress={() => onSelectMedia(nextEpisode)}>
+                      <Ionicons name="play-skip-forward-outline" size={19} color={colors.white} />
+                      <Text style={styles.actionText}>Next</Text>
+                    </Pressable>
+                  ) : null}
+                </LiquidGlassSurface>
+
+                <LiquidGlassButton
+                  variant={landscape ? 'indicator' : 'player'}
+                  reducedTransparency={reducedTransparency}
+                  accessibilityLabel={landscape ? 'Switch to Portrait' : 'Switch to Landscape'}
+                  style={styles.landscapeCircleBtn}
+                  onPress={toggleLandscape}
+                >
+                  <Ionicons
+                    name={landscape ? 'phone-portrait-outline' : 'phone-landscape-outline'}
+                    size={22}
+                    color={landscape ? colors.accent : colors.white}
+                  />
+                </LiquidGlassButton>
+              </View>
+            )}
+          </View>
         </SafeAreaView>
       ) : null}
 
@@ -909,10 +1025,33 @@ const styles = StyleSheet.create({
     width: 74,
     height: 74,
   },
-  bottomGlassShell: {
-    marginBottom: 4,
+  bottomStack: {
+    gap: 10,
+    paddingBottom: 6,
   },
-  bottomBar: { gap: 6, paddingHorizontal: 14, paddingVertical: 12 },
+  timelineGlass: {
+    width: '100%',
+    height: 62,
+  },
+  timelineInner: {
+    height: 62,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    gap: 2,
+  },
+  playerDockRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  playerMainDock: {
+    flex: 1,
+    height: 58,
+  },
+  landscapeCircleBtn: {
+    width: 58,
+    height: 58,
+  },
   unlockGlassInner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -938,22 +1077,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   actionsRow: {
+    height: 58,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    gap: 6,
+    paddingHorizontal: 6,
   },
   actionBtn: {
-    flexDirection: 'row',
+    flex: 1,
+    height: '100%',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    justifyContent: 'center',
+    gap: 2,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(0,0,0,0.5)',
   },
-  actionBtnActive: { backgroundColor: 'rgba(255,92,70,0.2)' },
-  actionText: { color: colors.white, fontSize: 12, fontWeight: '700' },
+  actionBtnActive: { backgroundColor: 'rgba(255,92,70,0.18)' },
+  actionText: { color: colors.white, fontSize: 10.5, fontWeight: '700' },
   centerStatus: {
     position: 'absolute', top: 0, right: 0, bottom: 0, left: 0,
     alignItems: 'center',

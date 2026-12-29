@@ -72,7 +72,7 @@ export function LiquidGlassSurface({
           style,
         ]}
       >
-        <View style={[styles.content, contentStyle]}>{children}</View>
+        <View style={contentStyle}>{children}</View>
       </GlassView>
     )
   }
@@ -195,7 +195,7 @@ export function LiquidGlassSurface({
           ]}
         />
 
-        <View style={[styles.content, contentStyle]}>{children}</View>
+        <View style={contentStyle}>{children}</View>
       </View>
     </View>
   )
